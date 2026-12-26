@@ -28,6 +28,8 @@ setup(
             'listener = my_robot.my_listener:main',
             'robot_sim = my_robot.robot_sim:main',
             'follower = my_robot.follower:main',
+            'mujoco_sim = my_robot.mujoco_sim:main',
+            'camera = my_robot.camera:main',
         ],
     },
 )
