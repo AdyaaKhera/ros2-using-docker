@@ -7,7 +7,7 @@ class Counter(Node):
     def __init__(self):
         super().__init__("counter") #this names the node counter
         self.count = 0
-        self.publisher = self.create_publisher(String, "/chatter", 10) #this creates a publisher on the /chatter topic
+        self.publisher = self.create_publisher(String, "chatter", 10) #this creates a publisher on the /chatter topic
         self.timer = self.create_timer(1.0, self.tick) #this sets up a timer to call the tick function every second
 
     def tick(self):

@@ -8,7 +8,7 @@ class MyListener(Node):
         super().__init__("my_listener")
         self.count = 0
         self.subscription = self.create_subscription(
-            String, "/chatter", self.on_message, 10
+            String, "chatter", self.on_message, 10
         )
 
     def on_message(self, msg):

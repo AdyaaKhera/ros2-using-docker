@@ -26,6 +26,8 @@ setup(
         'console_scripts': [
             'counter = my_robot.counter:main',
             'listener = my_robot.my_listener:main',
+            'robot_sim = my_robot.robot_sim:main',
+            'follower = my_robot.follower:main',
         ],
     },
 )
