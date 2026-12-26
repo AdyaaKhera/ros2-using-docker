@@ -10,8 +10,9 @@ class MujocoSim(Node):
     def __init__(self):
         super().__init__("mujoco_sim")
         self.world = World()
-        self.start = self.last_command = self.get_clock().now()
+        self.start = self.last_command = self.last_walk = self.get_clock().now()
         self.create_subscription(Twist, "/drone/cmd_vel", self.on_drone, 10)
+        self.create_subscription(Twist, "/quadruped/cmd_vel", self.on_walk, 10)
         self.poses = {
             "drone/x2": self.create_publisher(PoseStamped, "/drone/pose", 10),
             "quadruped/base": self.create_publisher(PoseStamped, "/quadruped/pose", 10),
@@ -24,11 +25,17 @@ class MujocoSim(Node):
         self.world.velocity[:] = [msg.linear.x, msg.linear.y,
                                   msg.linear.z, msg.angular.z]
 
+    def on_walk(self, msg):
+        self.last_walk = self.get_clock().now()
+        self.world.walk_command[:] = [msg.linear.x, msg.linear.y, msg.angular.z]
+
     def update(self):
         now = self.get_clock().now()
         elapsed = (now - self.start).nanoseconds / 1e9
         if now - self.last_command > Duration(seconds=1):
             self.world.velocity[:] = 0  # watchdog: hover in place
+        if now - self.last_walk > Duration(seconds=1):
+            self.world.walk_command[:] = 0
         for _ in range(100):  # catch up with real time, 0.2 s at most
             if self.world.data.time >= elapsed:
                 break

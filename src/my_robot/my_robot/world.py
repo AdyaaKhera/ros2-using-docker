@@ -2,6 +2,7 @@ import math
 
 import mujoco
 import numpy as np
+from my_robot.gait import Gait
 
 MODELS = "/opt/menagerie"
 STAND = np.tile([0.0, 0.9, -1.8], 4)  # hip, thigh, knee for each leg
@@ -40,15 +41,14 @@ class World:
         self.goal = np.array([1.0, 0.0, 1.0])  # where the drone should hover
         self.goal_yaw = 0.0
         self.velocity = np.zeros(4)  # drone command: x, y, z, turn
+        self.walk_command = np.zeros(3)
+        self.gait = Gait()
 
     def step(self):
-        self.stand()
+        self.walk()
         self.fly()
         mujoco.mj_step(self.model, self.data)
 
-    def stand(self):
-        angles, speeds = self.data.qpos[7:19], self.data.qvel[6:18]
-        self.data.ctrl[0:12] = 60 * (STAND - angles) - 2 * speeds
 
     def fly(self):
         dt = self.model.opt.timestep
@@ -82,3 +82,17 @@ class World:
         self.data.ctrl[12:16] = np.clip([
             base - a + b - d, base + a + b + d,
             base + a - b - d, base - a - b + d], 0, 13)
+
+    def walk(self):
+        w, x, y, z = self.data.qpos[3:7]
+        roll = math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y))
+        pitch = math.asin(np.clip(2 * (w * y - z * x), -1, 1))
+        yaw = math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
+        c, s = math.cos(yaw), math.sin(yaw)
+        vx, vy, turn = self.data.qvel[[0, 1, 5]]
+        velocity = np.array([c * vx + s * vy, -s * vx + c * vy, turn])
+
+        target = self.gait.step(self.walk_command, velocity, roll, pitch,
+                                self.model.opt.timestep)
+        angles, speeds = self.data.qpos[7:19], self.data.qvel[6:18]
+        self.data.ctrl[0:12] = 100 * (target - angles) - 2 * speeds
