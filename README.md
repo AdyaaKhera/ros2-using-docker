@@ -13,7 +13,7 @@
 ![Python](https://img.shields.io/badge/Nodes-Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Codespaces](https://img.shields.io/badge/Cloud-GitHub_Codespaces-181717?style=for-the-badge&logo=github&logoColor=white)
 
-**[Overview](#overview)** · **[Architecture](#system-architecture)** · **[Setup](#installation-and-setup)** · **[Quick Reference](#quick-reference)** · **[Structure](#repository-structure)** · **[Troubleshooting](#troubleshooting)**
+**[Overview](#overview)** · **[Robot Demo](#robot-demo)** · **[Architecture](#system-architecture)** · **[Setup](#installation-and-setup)** · **[Quick Reference](#quick-reference)** · **[Structure](#repository-structure)** · **[Troubleshooting](#troubleshooting)**
 
 </div>
 
@@ -25,13 +25,53 @@
 
 <table>
 <tr>
-<td align="center" width="20%"><b>Reproducible image</b><br/><sub>The environment is defined by a four-line <code>Dockerfile</code></sub></td>
+<td align="center" width="20%"><b>Reproducible image</b><br/><sub>The environment is defined by one <code>Dockerfile</code></sub></td>
 <td align="center" width="20%"><b>Persistent code</b><br/><sub>The repository is mounted into the container at <code>/ws</code></sub></td>
 <td align="center" width="20%"><b>Publisher node</b><br/><sub><code>counter</code> sends a running count on a timer</sub></td>
 <td align="center" width="20%"><b>Subscriber node</b><br/><sub><code>listener</code> logs and counts each message received</sub></td>
 <td align="center" width="20%"><b>No local install</b><br/><sub>Codespaces runs the entire workflow in the cloud</sub></td>
 </tr>
 </table>
+
+---
+
+## Robot Demo
+
+A robot dog follows a flying drone, simulated in [MuJoCo](https://mujoco.org) and shown live in [Foxglove](https://foxglove.dev).
+
+<div align="center">
+<img src="docs/media/demo.gif" width="640" alt="A Unitree Go2 robot dog following a drone in a circle"/>
+</div>
+
+**1. Build and start the container**
+
+```bash
+docker build -t my-ros2 .
+docker run -it --rm --name ros2 -p 8765:8765 -v "$(pwd)":/ws my-ros2
+```
+
+**2. Start the simulation** (inside the container)
+
+```bash
+colcon build
+source install/setup.bash
+ros2 launch launch/mujoco.launch.py
+```
+
+**3. Watch it.** In Foxglove, open a WebSocket connection to `ws://localhost:8765`, add an **Image** panel, and choose the topic `/camera/compressed`.
+
+<div align="center">
+<img src="docs/media/robots.png" width="480" alt="One frame from the simulated camera"/>
+</div>
+
+**4. Fly the drone in a circle** (in a second terminal)
+
+```bash
+docker exec -it ros2 bash
+ros2 topic pub -r 5 /drone/cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.3}, angular: {z: 0.4}}"
+```
+
+Press `Ctrl+C` to stop. The drone then hovers in place.
 
 ---
 
@@ -185,15 +225,23 @@ The listener prints one line for each message it receives. Press `Ctrl+C` in eit
 
 ```text
 ros2-using-docker/
-├── Dockerfile                  # ROS 2 Jazzy image with the demo nodes
+├── Dockerfile                  # ROS 2 Jazzy image with MuJoCo and Foxglove
 ├── README.md
+├── docs/media/                 # README image and GIF
+├── launch/
+│   └── mujoco.launch.py        # Starts the robot demo
+├── tools/
+│   └── simplify_meshes.py      # Makes lighter robot models for the camera
 └── src/
     └── my_robot/
         ├── package.xml         # Package metadata and dependencies
         ├── setup.py            # Defines the counter and listener programs
         └── my_robot/
             ├── counter.py      # Publisher node
-            └── my_listener.py  # Subscriber node
+            ├── my_listener.py  # Subscriber node
+            ├── mujoco_sim.py   # Robot physics
+            ├── camera.py       # Draws the robots and sends the video
+            └── follower.py     # Makes the dog follow the drone
 ```
 
 <sub>Selected files are shown. <code>colcon build</code> also generates <code>build/</code>, <code>install/</code>, and <code>log/</code>, which should not be committed.</sub>

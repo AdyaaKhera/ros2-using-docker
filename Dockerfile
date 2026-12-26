@@ -10,3 +10,7 @@ RUN apt-get update && apt-get install -y git python3-pip libosmesa6-dev \
 RUN git clone --depth 1 --filter=blob:none --sparse https://github.com/google-deepmind/mujoco_menagerie.git /opt/menagerie \
  && cd /opt/menagerie && git sparse-checkout set unitree_go2 skydio_x2
 ENV MUJOCO_GL=osmesa
+# Simpler copies of the robot models, used only by the camera
+RUN pip install --break-system-packages pillow fast-simplification
+COPY tools/simplify_meshes.py /opt/simplify_meshes.py
+RUN python3 /opt/simplify_meshes.py /opt/menagerie /opt/menagerie_lite
