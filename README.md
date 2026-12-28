@@ -47,7 +47,7 @@ A robot dog follows a flying drone, simulated in [MuJoCo](https://mujoco.org) an
 
 ```bash
 docker build -t my-ros2 .
-docker run -it --rm --name ros2 -p 8765:8765 -v "$(pwd)":/ws my-ros2
+docker run -it --rm --name ros2 -p 127.0.0.1:8765:8765 -p 127.0.0.1:6080:6080 -v "$(pwd)":/ws my-ros2
 ```
 
 **2. Start the simulation** (inside the container)
@@ -58,13 +58,15 @@ source install/setup.bash
 ros2 launch launch/mujoco.launch.py
 ```
 
-**3. Watch it.** In Foxglove, open a WebSocket connection to `ws://localhost:8765`, add an **Image** panel, and choose the topic `/camera/compressed`.
+**3. Open the interactive MuJoCo viewer.** Open `http://localhost:6080/vnc.html?autoconnect=true&resize=remote` in a browser. In GitHub Codespaces, open forwarded port **6080** from the **Ports** tab, keep its visibility **Private**, then add `/vnc.html?autoconnect=true&resize=remote` to its URL. The cloud view uses low-poly robot meshes and a 1024x640 desktop to reduce rendering work; physics still uses the full model. You can orbit, zoom, and inspect the live simulation in the MuJoCo window.
+
+**4. Watch the camera stream.** In Foxglove, open a WebSocket connection to `ws://localhost:8765`, add an **Image** panel, and choose the topic `/camera/compressed`.
 
 <div align="center">
 <img src="docs/media/robots.png" width="480" alt="One frame from the simulated camera"/>
 </div>
 
-**4. Fly the drone in a circle** (in a second terminal)
+**5. Fly the drone in a circle** (in a second terminal)
 
 ```bash
 docker exec -it ros2 bash
@@ -120,7 +122,7 @@ cd ros2-using-docker
 
 ```bash
 docker build -t my-ros2 .
-docker run -it --rm --name ros2 -v "$(pwd)":/ws my-ros2
+docker run -it --rm --name ros2 -p 127.0.0.1:6080:6080 -v "$(pwd)":/ws my-ros2
 ```
 
 ### 3. Build the Package
@@ -167,7 +169,7 @@ The listener prints one line for each message it receives. Press `Ctrl+C` in eit
 | Task | Command |
 |:--|:--|
 | Build the image | `docker build -t my-ros2 .` |
-| Start the container | `docker run -it --rm --name ros2 -v "$(pwd)":/ws my-ros2` |
+| Start the container | `docker run -it --rm --name ros2 -p 127.0.0.1:6080:6080 -v "$(pwd)":/ws my-ros2` |
 | Open another terminal in it | `docker exec -it ros2 bash` |
 | List running containers | `docker ps` |
 | List images | `docker images` |

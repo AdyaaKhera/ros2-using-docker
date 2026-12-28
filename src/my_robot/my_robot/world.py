@@ -5,6 +5,7 @@ import numpy as np
 from my_robot.gait import Gait
 
 MODELS = "/opt/menagerie"
+MODELS_LITE = "/opt/menagerie_lite"
 STAND = np.tile([0.0, 0.9, -1.8], 4)  # hip, thigh, knee for each leg
 
 

@@ -1,6 +1,7 @@
-import rclpy
 from geometry_msgs.msg import PoseStamped, Twist
-from my_robot.world import World
+import mujoco.viewer
+from my_robot.world import MODELS_LITE, World
+import rclpy
 from rclpy.duration import Duration
 from rclpy.node import Node
 from std_msgs.msg import Float64MultiArray
@@ -10,6 +11,11 @@ class MujocoSim(Node):
     def __init__(self):
         super().__init__("mujoco_sim")
         self.world = World()
+        # Keep the full model for physics and draw a low-poly copy.
+        self.viewer_world = World(MODELS_LITE)
+        self.viewer = mujoco.viewer.launch_passive(
+            self.viewer_world.model, self.viewer_world.data
+        )
         self.start = self.last_command = self.last_walk = self.get_clock().now()
         self.create_subscription(Twist, "/drone/cmd_vel", self.on_drone, 10)
         self.create_subscription(Twist, "/quadruped/cmd_vel", self.on_walk, 10)
@@ -30,6 +36,10 @@ class MujocoSim(Node):
         self.world.walk_command[:] = [msg.linear.x, msg.linear.y, msg.angular.z]
 
     def update(self):
+        if not self.viewer.is_running():
+            rclpy.try_shutdown()
+            return
+
         now = self.get_clock().now()
         elapsed = (now - self.start).nanoseconds / 1e9
         if now - self.last_command > Duration(seconds=1):
@@ -51,11 +61,22 @@ class MujocoSim(Node):
             p.x, p.y, p.z = map(float, state.xpos)
             q.w, q.x, q.y, q.z = map(float, state.xquat)
             publisher.publish(msg)
+        self.viewer_world.data.qpos[:] = self.world.data.qpos
+        self.viewer_world.data.time = self.world.data.time
+        mujoco.mj_kinematics(
+            self.viewer_world.model, self.viewer_world.data
+        )
+        self.viewer.sync()
 
 
 def main():
     rclpy.init()
+    node = MujocoSim()
     try:
-        rclpy.spin(MujocoSim())
+        rclpy.spin(node)
     except KeyboardInterrupt:
-        print("Simulator stopped")
+        node.get_logger().info('Simulator stopped')
+    finally:
+        node.viewer.close()
+        node.destroy_node()
+        rclpy.try_shutdown()

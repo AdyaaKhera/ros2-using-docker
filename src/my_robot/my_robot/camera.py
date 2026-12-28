@@ -2,15 +2,14 @@ import array
 import io
 import os
 
-import mujoco
-import rclpy
-from my_robot.world import World
 from PIL import Image
+import mujoco
+from my_robot.world import MODELS_LITE, World
+import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import CompressedImage
 from std_msgs.msg import Float64MultiArray
 
-MODELS = "/opt/menagerie_lite"  # fewer triangles, see tools/simplify_meshes.py
 WIDTH, HEIGHT = 640, 480
 SMOOTH = 2  # draw this many times bigger, then shrink to smooth the edges
 FPS = 20
@@ -20,7 +19,7 @@ JPEG_QUALITY = 85
 class Camera(Node):
     def __init__(self):
         super().__init__("camera")
-        self.world = World(MODELS)  # our own copy, used only for drawing
+        self.world = World(MODELS_LITE)  # separate model, used only for drawing
         width, height = WIDTH * SMOOTH, HEIGHT * SMOOTH
         self.world.model.vis.global_.offwidth = width
         self.world.model.vis.global_.offheight = height
@@ -42,6 +41,9 @@ class Camera(Node):
         self.world.data.qpos[:] = msg.data
 
     def take_picture(self):
+        if self.publisher.get_subscription_count() == 0:
+            return
+
         mujoco.mj_forward(self.world.model, self.world.data)
         self.renderer.update_scene(self.world.data, self.view)
         picture = Image.fromarray(self.renderer.render()).reduce(SMOOTH)
